@@ -1,0 +1,86 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Project {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  clientName  String
+  clientEmail String
+  clientPhone String?
+  address     String?
+  notes       String?
+
+  stage Stage @default(LEAD)
+
+  // Unique token sent to client for portal access
+  token String @unique @default(cuid())
+
+  // JSON array of photo URLs/paths
+  photos String @default("[]")
+
+  appointmentAt DateTime?
+
+  estimateNotes String?
+
+  estimateOptions EstimateOption[]
+  quote           Quote?
+
+  stripeSessionId  String?
+  depositPaidAt    DateTime?
+  depositAmountCents Int?
+}
+
+model EstimateOption {
+  id        String  @id @default(cuid())
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  label       String
+  description String?
+  category    String  @default("general")
+
+  // Price range impact in cents (additive)
+  minCents Int @default(0)
+  maxCents Int @default(0)
+
+  defaultOn Boolean @default(false)
+  sortOrder Int     @default(0)
+}
+
+model Quote {
+  id        String   @id @default(cuid())
+  projectId String   @unique
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  // JSON array of { label, description, amountCents }
+  lineItems String @default("[]")
+
+  totalCents   Int
+  depositCents Int
+
+  scope     String?
+  materials String?
+  timeline  String?
+  terms     String?
+
+  acceptedAt DateTime?
+  acceptedBy String?
+}
+
+enum Stage {
+  LEAD
+  ESTIMATE
+  QUOTED
+  CONTRACTED
+  IN_PROGRESS
+  COMPLETE
+}
